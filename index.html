@@ -1,0 +1,2172 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pill Buddy - Cinematic UI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @keyframes noise {
+            0%, 100% { transform: translate(0, 0); }
+            10% { transform: translate(-5%, -5%); }
+            20% { transform: translate(-10%, 5%); }
+            30% { transform: translate(5%, -10%); }
+            40% { transform: translate(-5%, 15%); }
+            50% { transform: translate(-10%, 5%); }
+            60% { transform: translate(15%, 0); }
+            70% { transform: translate(0, 10%); }
+            80% { transform: translate(-15%, 0); }
+            90% { transform: translate(10%, 5%); }
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0f;
+            min-height: 100vh;
+            color: #ffffff;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Noise texture overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 1000;
+            animation: noise 8s steps(10) infinite;
+        }
+
+        /* Animated gradient background */
+        .background-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 20% 30%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 70%, rgba(236, 72, 153, 0.15) 0%, transparent 50%),
+                        radial-gradient(ellipse at 50% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+                        linear-gradient(180deg, #0a0a0f 0%, #1a0b2e 50%, #0a0a0f 100%);
+            z-index: 0;
+            animation: gradientShift 20s ease-in-out infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+            50% { transform: scale(1.1) rotate(2deg); opacity: 0.9; }
+        }
+
+        /* Volumetric mist effect */
+        .mist {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .mist-layer {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0;
+            animation: mistFloat 30s ease-in-out infinite;
+        }
+
+        .mist-layer:nth-child(1) {
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, transparent 70%);
+            top: -50%;
+            left: -30%;
+            animation-delay: 0s;
+        }
+
+        .mist-layer:nth-child(2) {
+            background: radial-gradient(circle, rgba(236, 72, 153, 0.15) 0%, transparent 70%);
+            top: 20%;
+            right: -40%;
+            animation-delay: 10s;
+        }
+
+        .mist-layer:nth-child(3) {
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, transparent 70%);
+            bottom: -30%;
+            left: 10%;
+            animation-delay: 20s;
+        }
+
+        @keyframes mistFloat {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+                opacity: 0;
+            }
+            25% {
+                opacity: 0.3;
+            }
+            50% {
+                transform: translate(30px, -50px) scale(1.2);
+                opacity: 0.4;
+            }
+            75% {
+                opacity: 0.2;
+            }
+        }
+
+        /* Particle field */
+        .particle {
+            position: fixed;
+            width: 2px;
+            height: 2px;
+            background: rgba(139, 92, 246, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 2;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.8),
+                        0 0 20px rgba(139, 92, 246, 0.4);
+        }
+
+        @keyframes particleFloat {
+            0% {
+                transform: translateY(0) translateX(0) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(var(--drift)) scale(1);
+                opacity: 0;
+            }
+        }
+
+        /* Main container with parallax */
+        .app-container {
+            position: relative;
+            z-index: 10;
+            padding: 40px 20px;
+            min-height: 100vh;
+            perspective: 1000px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            transform-style: preserve-3d;
+        }
+
+        /* Hero section with 3D pills */
+        .hero-section {
+            text-align: center;
+            margin-bottom: 60px;
+            position: relative;
+            animation: heroEnter 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            transform: translateY(30px);
+            opacity: 0;
+        }
+
+        @keyframes heroEnter {
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* 3D Pill capsules */
+        .pills-3d-container {
+            position: relative;
+            height: 200px;
+            margin-bottom: 30px;
+            perspective: 1200px;
+        }
+
+        .pill-3d {
+            position: absolute;
+            width: 60px;
+            height: 120px;
+            left: 50%;
+            top: 50%;
+            transform-style: preserve-3d;
+            animation: pillFloat 4s ease-in-out infinite;
+        }
+
+        .pill-3d:nth-child(1) {
+            transform: translate(-100px, -50px) rotateX(20deg) rotateY(-30deg);
+            animation-delay: 0s;
+        }
+
+        .pill-3d:nth-child(2) {
+            transform: translate(0, -60px) rotateX(-10deg) rotateY(0deg);
+            animation-delay: 0.8s;
+            width: 80px;
+            height: 140px;
+        }
+
+        .pill-3d:nth-child(3) {
+            transform: translate(100px, -40px) rotateX(15deg) rotateY(30deg);
+            animation-delay: 1.6s;
+        }
+
+        @keyframes pillFloat {
+            0%, 100% {
+                transform: translateZ(0) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) rotateZ(0);
+            }
+            50% {
+                transform: translateZ(50px) rotateX(calc(var(--rx, 0) + 10deg)) rotateY(calc(var(--ry, 0) + 180deg)) rotateZ(180deg);
+            }
+        }
+
+        .pill-capsule {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        .pill-half {
+            position: absolute;
+            width: 100%;
+            height: 50%;
+            border-radius: 50px 50px 0 0;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.9), rgba(168, 85, 247, 0.7));
+            box-shadow: 
+                inset 0 1px 20px rgba(255, 255, 255, 0.3),
+                0 0 30px rgba(139, 92, 246, 0.5),
+                0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .pill-half.bottom {
+            top: 50%;
+            border-radius: 0 0 50px 50px;
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0.9), rgba(244, 114, 182, 0.7));
+            box-shadow: 
+                inset 0 -1px 20px rgba(255, 255, 255, 0.3),
+                0 0 30px rgba(236, 72, 153, 0.5),
+                0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .pill-rim-light {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            top: 50%;
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(255, 255, 255, 0.8), 
+                transparent);
+            animation: rimSweep 3s ease-in-out infinite;
+            filter: blur(1px);
+        }
+
+        @keyframes rimSweep {
+            0%, 100% { opacity: 0; transform: translateX(-100%); }
+            50% { opacity: 1; transform: translateX(100%); }
+        }
+
+        /* Mascot with elastic animation */
+        .mascot-container {
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            animation: mascotEnter 1s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s forwards;
+            transform: scale(0);
+        }
+
+        @keyframes mascotEnter {
+            0% { transform: scale(0) rotate(-180deg); }
+            60% { transform: scale(1.1) rotate(10deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        .mascot-icon {
+            font-size: 60px;
+            filter: drop-shadow(0 0 20px rgba(139, 92, 246, 0.5));
+            animation: mascotBounce 2s ease-in-out infinite;
+        }
+
+        @keyframes mascotBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.05); }
+        }
+
+        .speech-bubble {
+            background: rgba(59, 130, 246, 0.2);
+            backdrop-filter: blur(20px);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            position: relative;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            box-shadow: 
+                0 4px 20px rgba(59, 130, 246, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            animation: bubblePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes bubblePulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3); }
+            50% { transform: scale(1.05); box-shadow: 0 6px 30px rgba(59, 130, 246, 0.5); }
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 8px 8px 8px 0;
+            border-color: transparent rgba(59, 130, 246, 0.3) transparent transparent;
+        }
+
+        h1 {
+            font-size: 56px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, rgba(139, 92, 246, 1) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            letter-spacing: -2px;
+            animation: titleGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { filter: drop-shadow(0 0 20px rgba(139, 92, 246, 0.5)); }
+            50% { filter: drop-shadow(0 0 40px rgba(139, 92, 246, 0.8)); }
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 18px;
+            font-weight: 300;
+        }
+
+        /* Glass morphism reminder banner */
+        .reminder-banner {
+            background: linear-gradient(135deg, 
+                rgba(236, 72, 153, 0.3) 0%, 
+                rgba(168, 85, 247, 0.3) 100%);
+            backdrop-filter: blur(20px);
+            padding: 25px 30px;
+            border-radius: 24px;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border: 1px solid rgba(236, 72, 153, 0.3);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1),
+                0 0 60px rgba(236, 72, 153, 0.3);
+            position: relative;
+            overflow: hidden;
+            animation: bannerSlideDown 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            transform: translateY(-120%);
+        }
+
+        @keyframes bannerSlideDown {
+            to { transform: translateY(0); }
+        }
+
+        .reminder-banner::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(255, 255, 255, 0.1), 
+                transparent);
+            animation: lightSweep 3s ease-in-out infinite;
+        }
+
+        @keyframes lightSweep {
+            0% { left: -100%; }
+            100% { left: 200%; }
+        }
+
+        .bell-icon {
+            font-size: 32px;
+            animation: bellRing 1s ease-in-out infinite;
+            filter: drop-shadow(0 0 10px rgba(236, 72, 153, 0.8));
+        }
+
+        @keyframes bellRing {
+            0%, 100% { transform: rotate(0deg); }
+            10%, 30% { transform: rotate(-15deg); }
+            20%, 40% { transform: rotate(15deg); }
+        }
+
+        .reminder-text h2 {
+            font-size: 22px;
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .reminder-text p {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        /* Notification settings */
+        .notification-section {
+            margin-bottom: 40px;
+        }
+
+        .notification-description {
+            color: rgba(255, 255, 255, 0.65);
+            font-size: 15px;
+            margin-bottom: 20px;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .settings-grid .form-group {
+            margin: 0;
+        }
+
+        .settings-footer {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .settings-status {
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .settings-status.ready {
+            color: rgb(74, 222, 128);
+            border-color: rgba(74, 222, 128, 0.4);
+            background: rgba(74, 222, 128, 0.12);
+        }
+
+        .settings-status.warning {
+            color: rgb(251, 191, 36);
+            border-color: rgba(251, 191, 36, 0.4);
+            background: rgba(251, 191, 36, 0.12);
+        }
+
+        .settings-status.pulse {
+            animation: statusPulse 0.6s ease;
+        }
+
+        @keyframes statusPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .settings-helper {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: -10px;
+            margin-bottom: 14px;
+        }
+
+        .settings-log {
+            font-size: 13px;
+            margin-top: 10px;
+            color: rgba(255, 255, 255, 0.65);
+        }
+
+        .settings-log.success {
+            color: rgb(74, 222, 128);
+        }
+
+        .settings-log.error {
+            color: rgb(248, 113, 113);
+        }
+
+        .submit-btn.slim {
+            padding: 10px 22px;
+            font-size: 14px;
+        }
+
+        /* Glass section cards */
+        .section {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-radius: 28px;
+            padding: 35px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+            animation: sectionFadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .section:nth-child(2) { animation-delay: 0.1s; }
+        .section:nth-child(3) { animation-delay: 0.2s; }
+
+        @keyframes sectionFadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
+            animation: sectionGlow 10s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes sectionGlow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 25px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .section-icon {
+            font-size: 24px;
+            filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.6));
+        }
+
+        .section-header h3 {
+            font-size: 20px;
+            flex: 1;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        /* Enhanced buttons with depth */
+        .add-pill-btn {
+            background: linear-gradient(135deg, rgba(236, 72, 153, 1) 0%, rgba(244, 114, 182, 1) 100%);
+            border: none;
+            padding: 14px 28px;
+            border-radius: 16px;
+            color: white;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 4px 20px rgba(236, 72, 153, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                0 0 0 0 rgba(236, 72, 153, 0.5);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 1;
+        }
+
+        .add-pill-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .add-pill-btn:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 
+                0 8px 30px rgba(236, 72, 153, 0.6),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3),
+                0 0 40px rgba(236, 72, 153, 0.4);
+        }
+
+        .add-pill-btn:hover::before {
+            left: 100%;
+        }
+
+        .add-pill-btn:active {
+            transform: translateY(0) scale(0.98);
+            box-shadow: 
+                0 2px 10px rgba(236, 72, 153, 0.4),
+                inset 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Schedule items with depth */
+        .schedule-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .schedule-item {
+            background: rgba(88, 28, 135, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: scheduleItemEnter 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+        }
+
+        .schedule-item:nth-child(1) { animation-delay: 0.1s; }
+        .schedule-item:nth-child(2) { animation-delay: 0.2s; }
+        .schedule-item:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes scheduleItemEnter {
+            from {
+                opacity: 0;
+                transform: translateX(-30px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+        }
+
+        .schedule-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .schedule-item:hover {
+            transform: translateX(8px) scale(1.02);
+            border-color: rgba(139, 92, 246, 0.5);
+            box-shadow: 
+                0 8px 32px rgba(139, 92, 246, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .schedule-item:hover::before {
+            opacity: 1;
+        }
+
+        .schedule-time {
+            font-size: 20px;
+            font-weight: 700;
+            margin-right: 20px;
+            min-width: 70px;
+            color: rgba(139, 92, 246, 1);
+            text-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+        }
+
+        .schedule-med {
+            flex: 1;
+        }
+
+        .schedule-med-name {
+            font-size: 17px;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .schedule-med-dose {
+            font-size: 14px;
+            opacity: 0.6;
+        }
+
+        .mark-taken-btn {
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0.8) 0%, rgba(244, 114, 182, 0.8) 100%);
+            border: 1px solid rgba(236, 72, 153, 0.4);
+            padding: 12px 24px;
+            border-radius: 14px;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 16px rgba(236, 72, 153, 0.3);
+        }
+
+        .mark-taken-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease, height 0.6s ease;
+        }
+
+        .mark-taken-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(236, 72, 153, 0.5);
+        }
+
+        .mark-taken-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .mark-taken-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Medication cards with parallax */
+        .medication-list {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .medication-card {
+            background: rgba(88, 28, 135, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 22px;
+            padding: 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: cardEnter 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+        }
+
+        .medication-card:nth-child(1) { animation-delay: 0.1s; }
+        .medication-card:nth-child(2) { animation-delay: 0.2s; }
+        .medication-card:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes cardEnter {
+            from {
+                opacity: 0;
+                transform: translateY(30px) rotateX(-10deg);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) rotateX(0);
+            }
+        }
+
+        .medication-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.4), rgba(236, 72, 153, 0.4));
+            border-radius: 22px;
+            opacity: 0;
+            z-index: -1;
+            transition: opacity 0.4s ease;
+            filter: blur(10px);
+        }
+
+        .medication-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            border-color: rgba(139, 92, 246, 0.6);
+            box-shadow: 
+                0 12px 40px rgba(139, 92, 246, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .medication-card:hover::before {
+            opacity: 1;
+        }
+
+        .medication-info h4 {
+            font-size: 20px;
+            margin-bottom: 6px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .medication-info p {
+            font-size: 15px;
+            opacity: 0.6;
+        }
+
+        .medication-time {
+            background: rgba(88, 28, 135, 0.4);
+            backdrop-filter: blur(5px);
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin-top: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .medication-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .pill-count {
+            background: rgba(34, 197, 94, 0.15);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(34, 197, 94, 0.4);
+            padding: 8px 16px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            color: rgb(74, 222, 128);
+            box-shadow: 
+                0 4px 16px rgba(34, 197, 94, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            animation: pillCountPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pillCountPulse {
+            0%, 100% { 
+                box-shadow: 
+                    0 4px 16px rgba(34, 197, 94, 0.2),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            }
+            50% { 
+                box-shadow: 
+                    0 4px 24px rgba(34, 197, 94, 0.4),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            }
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 12px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(139, 92, 246, 0.5);
+            transform: translateY(-2px) scale(1.1);
+            box-shadow: 0 4px 16px rgba(139, 92, 246, 0.4);
+        }
+
+        .action-btn:active {
+            transform: scale(0.9);
+        }
+
+        /* Empty state with floating animation */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            position: relative;
+            animation: emptyStateEnter 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            opacity: 0;
+            transform: scale(0.9);
+        }
+
+        @keyframes emptyStateEnter {
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .empty-icon {
+            font-size: 100px;
+            opacity: 0.3;
+            margin-bottom: 30px;
+            display: inline-block;
+            animation: emptyIconFloat 4s ease-in-out infinite;
+            filter: drop-shadow(0 0 30px rgba(139, 92, 246, 0.5));
+        }
+
+        @keyframes emptyIconFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+        }
+
+        .empty-state h3 {
+            font-size: 24px;
+            margin-bottom: 30px;
+            opacity: 0.7;
+            font-weight: 600;
+        }
+
+        .add-first-btn {
+            background: rgba(139, 92, 246, 0.2);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(139, 92, 246, 0.4);
+            padding: 16px 32px;
+            border-radius: 16px;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .add-first-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .add-first-btn:hover {
+            background: rgba(139, 92, 246, 0.3);
+            border-color: rgba(139, 92, 246, 0.6);
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 8px 32px rgba(139, 92, 246, 0.5);
+        }
+
+        .add-first-btn:hover::before {
+            left: 100%;
+        }
+
+        .add-first-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Modal with cinematic entrance */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0);
+            backdrop-filter: blur(0px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal.active {
+            display: flex;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(20px);
+            animation: modalBackdropEnter 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes modalBackdropEnter {
+            from {
+                background: rgba(0, 0, 0, 0);
+                backdrop-filter: blur(0px);
+            }
+            to {
+                background: rgba(0, 0, 0, 0.8);
+                backdrop-filter: blur(20px);
+            }
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, 
+                rgba(30, 58, 95, 0.95) 0%, 
+                rgba(45, 74, 111, 0.95) 100%);
+            backdrop-filter: blur(40px);
+            border-radius: 32px;
+            padding: 40px;
+            max-width: 550px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.7),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1),
+                0 0 100px rgba(139, 92, 246, 0.3);
+            animation: modalContentEnter 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            transform: scale(0.8) translateY(50px) rotateX(-20deg);
+            opacity: 0;
+        }
+
+        @keyframes modalContentEnter {
+            to {
+                transform: scale(1) translateY(0) rotateX(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 30% 20%, rgba(139, 92, 246, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+            animation: modalGlow 8s ease-in-out infinite;
+        }
+
+        @keyframes modalGlow {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        /* Custom scrollbar */
+        .modal-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .modal-content::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+
+        .modal-content::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.5);
+            border-radius: 10px;
+        }
+
+        .modal-content::-webkit-scrollbar-thumb:hover {
+            background: rgba(139, 92, 246, 0.8);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .modal-header h2 {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .close-btn {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 8px 12px;
+            border-radius: 12px;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            line-height: 1;
+        }
+
+        .close-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: rgba(239, 68, 68, 0.5);
+            transform: rotate(90deg) scale(1.1);
+            box-shadow: 0 4px 16px rgba(239, 68, 68, 0.4);
+        }
+
+        .close-btn:active {
+            transform: rotate(90deg) scale(0.9);
+        }
+
+        .modal-subtitle {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 15px;
+            margin-bottom: 35px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+            position: relative;
+            z-index: 1;
+            animation: formGroupEnter 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+        }
+
+        .form-group:nth-child(1) { animation-delay: 0.1s; }
+        .form-group:nth-child(2) { animation-delay: 0.2s; }
+        .form-group:nth-child(3) { animation-delay: 0.3s; }
+        .form-group:nth-child(4) { animation-delay: 0.4s; }
+
+        @keyframes formGroupEnter {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 16px 20px;
+            border-radius: 14px;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            color: white;
+            font-size: 15px;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: rgba(139, 92, 246, 0.6);
+            background: rgba(0, 0, 0, 0.4);
+            box-shadow: 
+                inset 0 2px 8px rgba(0, 0, 0, 0.3),
+                0 0 0 4px rgba(139, 92, 246, 0.2),
+                0 4px 20px rgba(139, 92, 246, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .add-time-btn {
+            background: rgba(168, 85, 247, 0.15);
+            backdrop-filter: blur(10px);
+            border: 2px dashed rgba(168, 85, 247, 0.4);
+            padding: 14px 24px;
+            border-radius: 14px;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            justify-content: center;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            margin-bottom: 12px;
+        }
+
+        .add-time-btn:hover {
+            background: rgba(168, 85, 247, 0.25);
+            border-color: rgba(168, 85, 247, 0.6);
+            border-style: solid;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3);
+        }
+
+        .add-time-btn:active {
+            transform: scale(0.95);
+        }
+
+        .time-slot {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            animation: timeSlotEnter 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            transform: scale(0);
+        }
+
+        @keyframes timeSlotEnter {
+            to {
+                transform: scale(1);
+            }
+        }
+
+        .time-slot input {
+            flex: 1;
+        }
+
+        .remove-time-btn {
+            background: rgba(239, 68, 68, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: rgb(248, 113, 113);
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 1;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .remove-time-btn:hover {
+            background: rgba(239, 68, 68, 0.3);
+            border-color: rgba(239, 68, 68, 0.6);
+            transform: rotate(90deg) scale(1.1);
+            box-shadow: 0 4px 16px rgba(239, 68, 68, 0.4);
+        }
+
+        .remove-time-btn:active {
+            transform: rotate(90deg) scale(0.9);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 16px;
+            margin-top: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .modal-actions button {
+            flex: 1;
+            padding: 18px;
+            border-radius: 16px;
+            border: none;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cancel-btn {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .cancel-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .cancel-btn:active {
+            transform: scale(0.95);
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, rgba(236, 72, 153, 1) 0%, rgba(244, 114, 182, 1) 100%);
+            color: white;
+            border: 1px solid rgba(236, 72, 153, 0.5);
+            box-shadow: 0 4px 20px rgba(236, 72, 153, 0.4);
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease, height 0.6s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 32px rgba(236, 72, 153, 0.6);
+        }
+
+        .submit-btn:hover::before {
+            width: 400px;
+            height: 400px;
+        }
+
+        .submit-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Success checkmark burst animation */
+        .success-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            backdrop-filter: blur(10px);
+        }
+
+        .success-overlay.active {
+            display: flex;
+            animation: successOverlayEnter 0.4s ease forwards;
+        }
+
+        @keyframes successOverlayEnter {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .success-checkmark {
+            font-size: 120px;
+            animation: checkmarkBurst 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            transform: scale(0) rotate(-180deg);
+            filter: drop-shadow(0 0 40px rgba(34, 197, 94, 0.8));
+        }
+
+        @keyframes checkmarkBurst {
+            0% {
+                transform: scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.3) rotate(10deg);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .success-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .success-particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: rgba(34, 197, 94, 0.8);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            animation: particleBurst 1s ease-out forwards;
+        }
+
+        @keyframes particleBurst {
+            to {
+                transform: translate(var(--tx), var(--ty)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            h1 { font-size: 40px; }
+            .pills-3d-container { height: 150px; }
+            .pill-3d { width: 40px; height: 80px; }
+            .section { padding: 25px 20px; }
+            .medication-card { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .medication-actions { width: 100%; justify-content: space-between; }
+            .schedule-item { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .mark-taken-btn { width: 100%; }
+        }
+
+        /* Loading shimmer effect */
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+
+        .loading {
+            background: linear-gradient(90deg, 
+                rgba(255, 255, 255, 0.05) 0%, 
+                rgba(255, 255, 255, 0.1) 50%, 
+                rgba(255, 255, 255, 0.05) 100%);
+            background-size: 1000px 100%;
+            animation: shimmer 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="background-gradient"></div>
+    
+    <div class="mist">
+        <div class="mist-layer"></div>
+        <div class="mist-layer"></div>
+        <div class="mist-layer"></div>
+    </div>
+
+    <div class="app-container">
+        <div class="container">
+            <div class="hero-section">
+                <div class="pills-3d-container">
+                    <div class="pill-3d" style="--rx: 20deg; --ry: -30deg;">
+                        <div class="pill-capsule">
+                            <div class="pill-half"></div>
+                            <div class="pill-half bottom"></div>
+                            <div class="pill-rim-light"></div>
+                        </div>
+                    </div>
+                    <div class="pill-3d" style="--rx: -10deg; --ry: 0deg;">
+                        <div class="pill-capsule">
+                            <div class="pill-half"></div>
+                            <div class="pill-half bottom"></div>
+                            <div class="pill-rim-light"></div>
+                        </div>
+                    </div>
+                    <div class="pill-3d" style="--rx: 15deg; --ry: 30deg;">
+                        <div class="pill-capsule">
+                            <div class="pill-half"></div>
+                            <div class="pill-half bottom"></div>
+                            <div class="pill-rim-light"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mascot-container">
+                    <span class="mascot-icon">👦</span>
+                    <div class="speech-bubble">Hey!</div>
+                </div>
+                <h1>Pill Buddy</h1>
+                <p class="subtitle">Your friendly medication reminder</p>
+            </div>
+
+            <div class="reminder-banner hidden" id="reminderBanner">
+                <div class="bell-icon">🔔</div>
+                <div class="reminder-text">
+                    <h2>Time to Take Your Medication</h2>
+                    <p id="reminderCount">1 medication due</p>
+                </div>
+            </div>
+
+            <div class="section notification-section">
+                <div class="section-header">
+                    <span class="section-icon">📧</span>
+                    <h3>Notification Settings</h3>
+                </div>
+                <p class="notification-description">
+                    Enter your email below. We'll use our secured EmailJS setup to send pill reminders and stock alerts.
+                </p>
+                <form id="notificationForm" onsubmit="saveNotificationSettings(event)">
+                    <div class="settings-grid">
+                        <div class="form-group">
+                            <label>Your Email</label>
+                            <input type="email" id="userEmail" placeholder="you@example.com" required>
+                            <p class="settings-helper">We'll send every reminder and stock alert to this address.</p>
+                        </div>
+                    </div>
+                    <div class="settings-footer">
+                        <div class="settings-status warning" id="settingsStatus">Not configured</div>
+                        <button type="submit" class="submit-btn slim">Save Settings</button>
+                    </div>
+                    <p class="settings-log" id="settingsLog"></p>
+                </form>
+            </div>
+
+            <div class="section" id="scheduleSection">
+                <div class="section-header">
+                    <span class="section-icon">🕐</span>
+                    <h3>Today's Schedule</h3>
+                </div>
+                <div class="schedule-list" id="scheduleList"></div>
+            </div>
+
+            <div class="section">
+                <div class="section-header">
+                    <h3>Your Medications</h3>
+                    <button class="add-pill-btn" onclick="openModal()">
+                        <span>+</span>
+                        Add Pill
+                    </button>
+                </div>
+                
+                <div class="medication-list" id="medicationList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="addMedicationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2>Add New Medication</h2>
+                    <p class="modal-subtitle">Add a new medication to track</p>
+                </div>
+                <button class="close-btn" onclick="closeModal()">×</button>
+            </div>
+
+            <form id="medicationForm" onsubmit="addMedication(event)">
+                <div class="form-group">
+                    <label>Pill Name</label>
+                    <input type="text" id="medName" placeholder="e.g., Aspirin" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Pill Dosage</label>
+                    <input type="text" id="medDosage" placeholder="e.g., 100mg" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Number of Pills Available</label>
+                    <input type="number" id="medTotal" placeholder="e.g., 30" required min="1">
+                </div>
+
+                <div class="form-group">
+                    <label>Pill Time (add multiples if needed)</label>
+                    <div id="timeSlots">
+                        <div class="time-slot">
+                            <input type="time" value="09:00" required>
+                        </div>
+                    </div>
+                    <button type="button" class="add-time-btn" onclick="addTimeSlot()">
+                        <span>+</span>
+                        Add Time
+                    </button>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="cancel-btn" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="submit-btn">Add Medication</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="success-overlay" id="successOverlay">
+        <div class="success-particles" id="successParticles"></div>
+        <div class="success-checkmark">✓</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script>
+        // Particle field generation
+        function createParticles() {
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDuration = (Math.random() * 10 + 15) + 's';
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                particle.style.setProperty('--drift', (Math.random() * 100 - 50) + 'px');
+                particle.style.animation = `particleFloat ${Math.random() * 10 + 15}s linear infinite`;
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                document.querySelector('.app-container').appendChild(particle);
+            }
+        }
+        createParticles();
+
+        const REMINDER_WINDOW_MINUTES = 1;
+        const EMAILJS_CONFIG = {
+            serviceId: 'service_9r54ogj',
+            reminderTemplateId: 'template_ggb024m',
+            stockTemplateId: 'template_7lt12ah',
+            publicKey: 'pkwl10Ql9dNvV_Sz6'
+        };
+
+        const USER_EMAIL_STORAGE_KEY = 'pillBuddyUserEmail';
+
+        const defaultSettings = { email: '' };
+
+        let notificationSettings = { ...defaultSettings };
+        let initializedPublicKey = '';
+
+        const hasValue = (value) => typeof value === 'string' && value.trim().length > 0;
+
+        function loadStoredEmail() {
+            try {
+                return localStorage.getItem(USER_EMAIL_STORAGE_KEY) || '';
+            } catch (error) {
+                console.warn('Unable to read stored email', error);
+                return '';
+            }
+        }
+
+        function persistStoredEmail(email) {
+            try {
+                localStorage.setItem(USER_EMAIL_STORAGE_KEY, email || '');
+            } catch (error) {
+                console.warn('Unable to store email locally', error);
+            }
+        }
+
+        function isEmailServiceReady() {
+            return typeof emailjs !== 'undefined' &&
+                hasValue(EMAILJS_CONFIG.serviceId) &&
+                hasValue(EMAILJS_CONFIG.reminderTemplateId) &&
+                hasValue(EMAILJS_CONFIG.stockTemplateId) &&
+                hasValue(EMAILJS_CONFIG.publicKey);
+        }
+
+        function initEmailClient() {
+            if (typeof emailjs === 'undefined') return;
+            const key = EMAILJS_CONFIG.publicKey.trim();
+            if (hasValue(key) && key !== initializedPublicKey) {
+                emailjs.init(key);
+                initializedPublicKey = key;
+            }
+        }
+
+        function updateSettingsForm() {
+            const emailInput = document.getElementById('userEmail');
+            if (!emailInput) return;
+            emailInput.value = notificationSettings.email;
+        }
+
+        function updateSettingsStatus(message) {
+            const statusEl = document.getElementById('settingsStatus');
+            if (!statusEl) return;
+
+            const emailReady = hasValue(notificationSettings.email);
+            const serviceReady = isEmailServiceReady();
+
+            if (emailReady && serviceReady) {
+                statusEl.textContent = 'Email notifications are ready to send.';
+                statusEl.classList.add('ready');
+                statusEl.classList.remove('warning');
+            } else if (emailReady) {
+                statusEl.textContent = 'Email saved. EmailJS service is running using our default credentials.';
+                statusEl.classList.add('warning');
+                statusEl.classList.remove('ready');
+            } else {
+                statusEl.textContent = message || 'Not configured';
+                statusEl.classList.add('warning');
+                statusEl.classList.remove('ready');
+            }
+        }
+
+        function saveNotificationSettings(e) {
+            e.preventDefault();
+            notificationSettings.email = document.getElementById('userEmail').value.trim();
+            persistStoredEmail(notificationSettings.email);
+            updateSettingsStatus('Settings saved');
+            initEmailClient();
+            showSettingsSavedFeedback();
+            logNotificationStatus('Email saved. Reminders will now go to this inbox.', 'success');
+        }
+
+        function showSettingsSavedFeedback() {
+            const statusEl = document.getElementById('settingsStatus');
+            if (!statusEl) return;
+            statusEl.classList.add('pulse');
+            setTimeout(() => statusEl.classList.remove('pulse'), 600);
+        }
+
+        function logNotificationStatus(message, type = 'info') {
+            const logEl = document.getElementById('settingsLog');
+            if (!logEl) return;
+            logEl.textContent = message;
+            logEl.classList.remove('success', 'error');
+            if (type === 'success') {
+                logEl.classList.add('success');
+            } else if (type === 'error') {
+                logEl.classList.add('error');
+            }
+        }
+
+        async function sendEmailNotification(templateId, templateParams) {
+            if (!isEmailServiceReady()) {
+                console.warn('Email service not fully configured. Skipping email send.', templateId, templateParams);
+                return;
+            }
+
+            try {
+                await emailjs.send(
+                    EMAILJS_CONFIG.serviceId,
+                    templateId,
+                    templateParams
+                );
+                console.log('Notification email sent', templateParams);
+                logNotificationStatus(`Email sent to ${templateParams.to_email} for ${templateParams.medication_name}.`, 'success');
+            } catch (error) {
+                console.error('Failed to send notification email', error);
+                logNotificationStatus('Failed to send email. Check your internet connection and EmailJS dashboard.', 'error');
+            }
+        }
+
+        function getNotificationEmail() {
+            if (hasValue(notificationSettings.email)) return notificationSettings.email;
+            const emailFromField = document.getElementById('userEmail')?.value.trim() || '';
+            if (hasValue(emailFromField)) {
+                notificationSettings.email = emailFromField;
+                persistStoredEmail(emailFromField);
+                updateSettingsStatus();
+            }
+            return emailFromField;
+        }
+
+        function notifyPillDue(medication, time, now) {
+            const targetEmail = getNotificationEmail();
+            if (!hasValue(targetEmail)) return;
+
+            if (!medication.sentReminders) {
+                medication.sentReminders = {};
+            }
+
+            const todayKey = now.toISOString().split('T')[0];
+            if (medication.sentReminders[time] === todayKey) return;
+
+            const params = {
+                medication_name: medication.name,
+                medication_dosage: medication.dosage,
+                medication_time: formatTime(time),
+                pills_remaining: Math.max(0, medication.total - medication.taken),
+                to_email: targetEmail
+            };
+
+            sendEmailNotification(EMAILJS_CONFIG.reminderTemplateId, params);
+            medication.sentReminders[time] = todayKey;
+        }
+
+        function notifyStockDepleted(medication) {
+            const targetEmail = getNotificationEmail();
+            if (!hasValue(targetEmail)) return;
+
+            if (medication.stockNotified) return;
+
+            const params = {
+                medication_name: medication.name,
+                medication_dosage: medication.dosage,
+                pills_remaining: 0,
+                to_email: targetEmail
+            };
+
+            sendEmailNotification(EMAILJS_CONFIG.stockTemplateId, params);
+            medication.stockNotified = true;
+        }
+
+        // Parallax effect on mouse move
+        document.addEventListener('mousemove', (e) => {
+            const x = (e.clientX / window.innerWidth - 0.5) * 20;
+            const y = (e.clientY / window.innerHeight - 0.5) * 20;
+            
+            document.querySelectorAll('.section').forEach((section, index) => {
+                const depth = (index + 1) * 0.5;
+                section.style.transform = `translate(${x * depth}px, ${y * depth}px)`;
+            });
+
+            document.querySelectorAll('.pill-3d').forEach((pill, index) => {
+                const depth = (index + 1) * 2;
+                pill.style.transform += ` translate(${x * depth}px, ${y * depth}px)`;
+            });
+        });
+
+        // Store medications
+        let medications = [];
+
+        // Initialize with sample data
+        function initSampleData() {
+            medications = [
+                {
+                    id: 1,
+                    name: 'Sample Pill',
+                    dosage: '100mg',
+                    times: ['09:00'],
+                    total: 30,
+                    taken: 0,
+                    sentReminders: {},
+                    stockNotified: false
+                }
+            ];
+            renderMedications();
+            renderSchedule();
+            checkReminders();
+        }
+
+        function openModal() {
+            document.getElementById('addMedicationModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('addMedicationModal');
+            const content = modal.querySelector('.modal-content');
+            
+            content.style.animation = 'none';
+            setTimeout(() => {
+                content.style.animation = '';
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+                document.getElementById('medicationForm').reset();
+                const timeSlots = document.getElementById('timeSlots');
+                timeSlots.innerHTML = '<div class="time-slot"><input type="time" value="09:00" required></div>';
+            }, 10);
+        }
+
+        function addTimeSlot() {
+            const timeSlots = document.getElementById('timeSlots');
+            const newSlot = document.createElement('div');
+            newSlot.className = 'time-slot';
+            newSlot.innerHTML = `
+                <input type="time" required>
+                <button type="button" class="remove-time-btn" onclick="removeTimeSlot(this)">×</button>
+            `;
+            timeSlots.appendChild(newSlot);
+        }
+
+        function removeTimeSlot(btn) {
+            btn.parentElement.style.animation = 'none';
+            btn.parentElement.style.transform = 'scale(0)';
+            btn.parentElement.style.transition = 'transform 0.3s ease';
+            setTimeout(() => btn.parentElement.remove(), 300);
+        }
+
+        
+        function showSuccessAnimation() {
+            const overlay = document.getElementById('successOverlay');
+            const particlesContainer = document.getElementById('successParticles');
+            
+            // Clear previous particles
+            particlesContainer.innerHTML = '';
+            
+            // Create burst particles
+            for (let i = 0; i < 24; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'success-particle';
+                const angle = (i / 24) * Math.PI * 2;
+                const distance = 100 + Math.random() * 100;
+                particle.style.setProperty('--tx', Math.cos(angle) * distance + 'px');
+                particle.style.setProperty('--ty', Math.sin(angle) * distance + 'px');
+                particle.style.animationDelay = Math.random() * 0.2 + 's';
+                particlesContainer.appendChild(particle);
+            }
+            
+            overlay.classList.add('active');
+            
+            setTimeout(() => {
+                overlay.style.animation = 'successOverlayEnter 0.4s ease reverse';
+                setTimeout(() => {
+                    overlay.classList.remove('active');
+                    overlay.style.animation = '';
+                }, 400);
+            }, 1200);
+        }
+
+        function addMedication(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('medName').value;
+            const dosage = document.getElementById('medDosage').value;
+            const total = parseInt(document.getElementById('medTotal').value);
+            const timeInputs = document.querySelectorAll('#timeSlots input[type="time"]');
+            const times = Array.from(timeInputs).map(input => input.value);
+            
+            const newMed = {
+                id: Date.now(),
+                name,
+                dosage,
+                times,
+                total,
+                taken: 0,
+                sentReminders: {},
+                stockNotified: false
+            };
+            
+            medications.push(newMed);
+            renderMedications();
+            renderSchedule();
+            checkReminders();
+            closeModal();
+            showSuccessAnimation();
+        }
+
+        function deleteMedication(id) {
+            medications = medications.filter(med => med.id !== id);
+            renderMedications();
+            renderSchedule();
+            checkReminders();
+        }
+
+        function editMedication(id) {
+            const med = medications.find(m => m.id === id);
+            if (!med) return;
+            
+            document.getElementById('medName').value = med.name;
+            document.getElementById('medDosage').value = med.dosage;
+            document.getElementById('medTotal').value = med.total;
+            
+            const timeSlots = document.getElementById('timeSlots');
+            timeSlots.innerHTML = '';
+            
+            med.times.forEach((time, index) => {
+                const slot = document.createElement('div');
+                slot.className = 'time-slot';
+                slot.innerHTML = `
+                    <input type="time" value="${time}" required>
+                    ${index > 0 ? '<button type="button" class="remove-time-btn" onclick="removeTimeSlot(this)">×</button>' : ''}
+                `;
+                timeSlots.appendChild(slot);
+            });
+            
+            deleteMedication(id);
+            openModal();
+        }
+
+        function markTaken(medId, time) {
+            const med = medications.find(m => m.id === medId);
+            if (!med) return;
+            
+            if (med.taken >= med.total) {
+                notifyStockDepleted(med);
+                return;
+            }
+
+            med.taken++;
+            if (med.total - med.taken <= 0) {
+                med.taken = med.total;
+                notifyStockDepleted(med);
+            }
+            renderMedications();
+            renderSchedule();
+            checkReminders();
+            showSuccessAnimation();
+        }
+
+        function renderMedications() {
+            const list = document.getElementById('medicationList');
+            
+            if (medications.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">💊</div>
+                        <h3>No medications yet</h3>
+                        <button class="add-first-btn" onclick="openModal()">
+                            <span>+</span>
+                            Add Your First Medication
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            list.innerHTML = medications.map(med => {
+                const remaining = Math.max(0, med.total - med.taken);
+                const percentRemaining = (remaining / med.total) * 100;
+                let pillCountClass = 'pill-count';
+                let pillColor = 'rgb(74, 222, 128)';
+                let borderColor = 'rgba(34, 197, 94, 0.4)';
+                
+                if (percentRemaining <= 20) {
+                    pillColor = 'rgb(248, 113, 113)';
+                    borderColor = 'rgba(239, 68, 68, 0.4)';
+                } else if (percentRemaining <= 50) {
+                    pillColor = 'rgb(251, 191, 36)';
+                    borderColor = 'rgba(245, 158, 11, 0.4)';
+                }
+                
+                return `
+                    <div class="medication-card">
+                        <div class="medication-info">
+                            <h4>${med.name}</h4>
+                            <p>${med.dosage}</p>
+                            ${med.times.map(time => `
+                                <div class="medication-time">
+                                    <span>🕐</span>
+                                    ${formatTime(time)}
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="medication-actions">
+                            <div class="pill-count" style="color: ${pillColor}; border-color: ${borderColor};">
+                                💊 ${remaining} left
+                            </div>
+                            <button class="action-btn" onclick="editMedication(${med.id})" title="Edit">
+                                ✏️
+                            </button>
+                            <button class="action-btn" onclick="deleteMedication(${med.id})" title="Delete">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSchedule() {
+            const list = document.getElementById('scheduleList');
+            const now = new Date();
+            const currentTime = now.getHours() * 60 + now.getMinutes();
+            
+            const schedule = [];
+            medications.forEach(med => {
+                med.times.forEach(time => {
+                    const [hours, minutes] = time.split(':').map(Number);
+                    const timeInMinutes = hours * 60 + minutes;
+                    
+                    if (timeInMinutes >= currentTime) {
+                        schedule.push({
+                            medId: med.id,
+                            name: med.name,
+                            dosage: med.dosage,
+                            time: time,
+                            timeInMinutes: timeInMinutes
+                        });
+                    }
+                });
+            });
+            
+            schedule.sort((a, b) => a.timeInMinutes - b.timeInMinutes);
+            
+            if (schedule.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">✓</div>
+                        <h3>All done for today!</h3>
+                    </div>
+                `;
+                return;
+            }
+            
+            list.innerHTML = schedule.map(item => `
+                <div class="schedule-item">
+                    <div class="schedule-time">${formatTime(item.time)}</div>
+                    <div class="schedule-med">
+                        <div class="schedule-med-name">${item.name}</div>
+                        <div class="schedule-med-dose">${item.dosage}</div>
+                    </div>
+                    <button class="mark-taken-btn" onclick="markTaken(${item.medId}, '${item.time}')">
+                        Mark Taken
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function formatTime(time) {
+            const [hours, minutes] = time.split(':');
+            const h = parseInt(hours);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const h12 = h % 12 || 12;
+            return `${h12}:${minutes} ${ampm}`;
+        }
+
+        function checkReminders() {
+            const now = new Date();
+            const currentTime = now.getHours() * 60 + now.getMinutes();
+            
+            let dueCount = 0;
+            medications.forEach(med => {
+                if (!med.sentReminders) {
+                    med.sentReminders = {};
+                }
+                med.times.forEach(time => {
+                    const [hours, minutes] = time.split(':').map(Number);
+                    const timeInMinutes = hours * 60 + minutes;
+                    
+                    if (Math.abs(timeInMinutes - currentTime) <= REMINDER_WINDOW_MINUTES) {
+                        dueCount++;
+                        notifyPillDue(med, time, now);
+                    }
+                });
+            });
+            
+            const banner = document.getElementById('reminderBanner');
+            const count = document.getElementById('reminderCount');
+            
+            if (dueCount > 0) {
+                count.textContent = `${dueCount} medication${dueCount > 1 ? 's' : ''} due now`;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        // Prepare settings UI
+        notificationSettings.email = loadStoredEmail();
+        updateSettingsForm();
+        updateSettingsStatus();
+        initEmailClient();
+
+        // Check reminders every minute
+        setInterval(checkReminders, 60000);
+
+        // Initialize app
+        initSampleData();
+
+        // Close modal on ESC key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('addMedicationModal');
+                if (modal.classList.contains('active')) {
+                    closeModal();
+                }
+            }
+        });
+
+        // Close modal on outside click
+        document.getElementById('addMedicationModal').addEventListener('click', (e) => {
+            if (e.target.id === 'addMedicationModal') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
