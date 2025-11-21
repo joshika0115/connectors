@@ -1,0 +1,7 @@
+[build]
+  # No build command needed for static HTML
+  command = ""
+  # Publish the root directory (where index.html is)
+  publish = "."
+
+
